@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Chauhan Family Tree — Interactive Genealogy</title>
+<style>
+  :root {
+    --bg: #F8F6F2;
+    --surface: #FFFFFF;
+    --surface-soft: #F3EFE9;
+    --border: #E5DFD5;
+    --text: #1F242D;
+    --text-muted: #646D7A;
+    --male-bg: #EFF6FF;
+    --male-border: #3B82F6;
+    --male-text: #1D4ED8;
+    --female-bg: #FDF2F8;
+    --female-border: #EC4899;
+    --female-text: #BE185D;
+    --gold: #D97706;
+    --gold-bg: #FEF3C7;
+    --gold-ring: rgba(217, 119, 6, 0.28);
+    --edge: #C9C1B4;
+    --edge-spouse: #B4A796;
+    --shadow-sm: 0 2px 6px rgba(24, 30, 40, 0.06);
+    --shadow-md: 0 8px 24px rgba(24, 30, 40, 0.10);
+    --shadow-lg: 0 16px 40px rgba(24, 30, 40, 0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Header */
+  header {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    justify-content: space-between;
+  }
+
+  .brand {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .brand-crest {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #1E3A5F, #335C81);
+    color: #FDE68A;
+    display: grid; place-items: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 20px; font-weight: 700;
+    box-shadow: var(--shadow-sm);
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 19px; font-weight: 700; letter-spacing: 0.2px;
+    color: #1A2332; line-height: 1.15;
+  }
+  .brand .subtitle {
+    font-size: 12px; color: var(--text-muted);
+  }
+
+  .controls {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+
+  /* Search */
+  .search-wrap {
+    position: relative; width: 240px;
+  }
+  .search-wrap input {
+    width: 100%; padding: 8px 32px 8px 12px;
+    border: 1px solid var(--border); border-radius: 9px;
+    background: var(--bg); font-size: 13px; color: var(--text);
+    outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .search-wrap input:focus {
+    border-color: #3B82F6; background: #fff;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.14);
+  }
+  .search-clear {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    border: none; background: transparent; color: var(--text-muted);
+    cursor: pointer; font-size: 16px; display: none; padding: 2px 4px;
+  }
+  .search-results {
+    position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+    background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: var(--shadow-lg); max-height: 300px; overflow-y: auto;
+    display: none; z-index: 50;
+  }
+  .search-item {
+    padding: 9px 12px; cursor: pointer;
+    border-bottom: 1px solid #F3F0EA;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .search-item:last-child { border-bottom: none; }
+  .search-item:hover { background: #F8F6F2; }
+  .search-item .s-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .search-item .s-meta { font-size: 11px; color: var(--text-muted); }
+
+  /* Buttons */
+  .btn {
+    border: 1px solid var(--border); background: #fff; color: var(--text);
+    padding: 7px 11px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    transition: all .15s; white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface-soft); border-color: #CFC6B8; }
+  .btn.active {
+    background: #1E3A5F; color: #fff; border-color: #1E3A5F;
+  }
+  .btn-group {
+    display: inline-flex; border-radius: 8px; overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .btn-group .btn {
+    border: none; border-radius: 0; border-right: 1px solid var(--border);
+  }
+  .btn-group .btn:last-child { border-right: none; }
+
+  /* Subbar: Branch Pills + Legend */
+  .subbar {
+    position: fixed; top: 61px; left: 0; right: 0; z-index: 25;
+    background: rgba(248, 246, 242, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 7px 18px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; overflow-x: auto;
+  }
+  .branch-pills {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  }
+  .pill {
+    padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: #fff; color: var(--text-muted);
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .pill:hover { border-color: #94A3B8; color: var(--text); }
+  .pill.active {
+    background: #1E3A5F; color: #fff; border-color: #1E3A5F;
+  }
+  .legend {
+    display: flex; align-items: center; gap: 14px; font-size: 11.5px;
+    color: var(--text-muted); flex-shrink: 0;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .dot.m { background: var(--male-bg); border: 1.5px solid var(--male-border); }
+  .dot.f { background: var(--female-bg); border: 1.5px solid var(--female-border); }
+  .dot.g { background: var(--gold-bg); border: 1.5px solid var(--gold); }
+
+  /* Canvas Viewport */
+  #viewport {
+    position: fixed; top: 100px; left: 0; right: 0; bottom: 0;
+    overflow: hidden; cursor: grab;
+    background-image: radial-gradient(#DED7CB 1px, transparent 1px);
+    background-size: 24px 24px;
+    touch-action: none;
+  }
+  #viewport.dragging { cursor: grabbing; }
+
+  #stage {
+    position: absolute; top: 0; left: 0;
+    transform-origin: 0 0;
+  }
+
+  svg#edges {
+    position: absolute; top: 0; left: 0;
+    overflow: visible; pointer-events: none;
+  }
+
+  .edge-path {
+    fill: none; stroke: var(--edge); stroke-width: 2;
+    transition: stroke .2s, stroke-width .2s, opacity .2s;
+  }
+  .edge-spouse {
+    fill: none; stroke: var(--edge-spouse); stroke-width: 2;
+    stroke-dasharray: 4 3;
+    transition: stroke .2s, opacity .2s;
+  }
+  .edge-path.highlight, .edge-spouse.highlight {
+    stroke: var(--gold); stroke-width: 3.2; stroke-dasharray: none;
+    opacity: 1 !important;
+  }
+  .dimmed { opacity: 0.22 !important; }
+
+  /* Person Cards */
+  .person-card {
+    position: absolute;
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 10px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    user-select: none;
+    transition: transform .15s, box-shadow .15s, border-color .15s, opacity .2s, background .2s;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .person-card.male {
+    border-left: 4px solid var(--male-border);
+    background: linear-gradient(180deg, #FFFFFF 0%, #F7FAFF 100%);
+  }
+  .person-card.female {
+    border-left: 4px solid var(--female-border);
+    background: linear-gradient(180deg, #FFFFFF 0%, #FFF7FB 100%);
+  }
+  .person-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    z-index: 10;
+  }
+  .person-card.ancestor-highlight {
+    border-color: var(--gold) !important;
+    border-left-color: var(--gold) !important;
+    background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%) !important;
+    box-shadow: 0 0 0 3px var(--gold-ring), var(--shadow-md);
+    opacity: 1 !important;
+    z-index: 12;
+  }
+  .person-card.selected {
+    border-color: #B45309 !important;
+    border-left-color: #B45309 !important;
+    background: linear-gradient(180deg, #FEF3C7 0%, #FDE68A 100%) !important;
+    box-shadow: 0 0 0 4px rgba(180, 83, 9, 0.32), var(--shadow-lg);
+    opacity: 1 !important;
+    z-index: 15;
+  }
+
+  .card-name {
+    font-size: 13.5px; font-weight: 700; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card-sub {
+    font-size: 10.5px; color: var(--text-muted); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Collapse Toggle Button */
+  .collapse-btn {
+    position: absolute;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: #fff; border: 1.5px solid #94A3B8; color: #334155;
+    font-size: 12px; font-weight: 700; line-height: 1;
+    display: grid; place-items: center;
+    cursor: pointer; z-index: 14;
+    box-shadow: var(--shadow-sm);
+    transition: all .15s;
+  }
+  .collapse-btn:hover { background: #1E3A5F; color: #fff; border-color: #1E3A5F; }
+  .collapse-btn.collapsed {
+    background: #1E3A5F; color: #fff; border-color: #1E3A5F;
+    width: auto; min-width: 22px; padding: 0 5px; border-radius: 999px; font-size: 10.5px;
+  }
+
+  /* Marriage Badge (for 1st Wife / 2nd Wife) */
+  .union-label {
+    position: absolute;
+    font-size: 9.5px; font-weight: 700;
+    background: #FEF3C7; color: #92400E;
+    border: 1px solid #F59E0B;
+    padding: 1px 6px; border-radius: 999px;
+    white-space: nowrap; z-index: 11;
+    pointer-events: none;
+  }
+
+  /* Floating Zoom Controls */
+  .zoom-controls {
+    position: fixed; bottom: 20px; left: 20px; z-index: 25;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .zoom-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.95);
+    box-shadow: var(--shadow-md); cursor: pointer;
+    font-size: 17px; font-weight: 700; color: var(--text);
+    display: grid; place-items: center;
+  }
+  .zoom-btn:hover { background: var(--surface-soft); }
+
+  /* Hint toast */
+  .hint-pill {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    z-index: 20;
+    background: rgba(30, 58, 95, 0.92); color: #fff;
+    padding: 7px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+    box-shadow: var(--shadow-md);
+    pointer-events: none;
+    transition: opacity .3s;
+  }
+
+  /* Lineage Drawer */
+  #drawer {
+    position: fixed; top: 100px; right: 0; bottom: 0;
+    width: 390px; max-width: 94vw;
+    background: #FFFFFF;
+    border-left: 1px solid var(--border);
+    box-shadow: -8px 0 32px rgba(20, 26, 36, 0.12);
+    z-index: 35;
+    transform: translateX(105%);
+    transition: transform .25s cubic-bezier(.22, 1, .36, 1);
+    display: flex; flex-direction: column;
+  }
+  #drawer.open { transform: translateX(0); }
+
+  .drawer-header {
+    padding: 16px 18px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    background: linear-gradient(180deg, #FAF8F4 0%, #FFFFFF 100%);
+  }
+  .drawer-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 18px; font-weight: 700; color: #1A2332; line-height: 1.25;
+  }
+  .drawer-close {
+    border: 1px solid var(--border); background: #fff; color: var(--text-muted);
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer;
+    font-size: 18px; display: grid; place-items: center; flex-shrink: 0;
+  }
+  .drawer-close:hover { background: var(--surface-soft); color: var(--text); }
+
+  .drawer-body {
+    padding: 16px 18px 28px;
+    overflow-y: auto; flex: 1;
+  }
+
+  .meta-badges {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+  }
+  .badge {
+    font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+  }
+  .badge.male { background: var(--male-bg); color: var(--male-text); }
+  .badge.female { background: var(--female-bg); color: var(--female-text); }
+  .badge.branch { background: #FEF3C7; color: #92400E; }
+
+  .info-box {
+    margin-top: 14px;
+    background: #FAF8F4; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .info-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 10px; padding: 5px 0; border-bottom: 1px dashed #E5DFD5;
+    font-size: 13px;
+  }
+  .info-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .info-row:first-child { padding-top: 0; }
+  .info-label { color: var(--text-muted); font-weight: 500; }
+  .info-val { font-weight: 700; color: var(--text); text-align: right; }
+  .dob-highlight { color: #B45309; }
+
+  .section-heading {
+    margin-top: 20px; margin-bottom: 10px;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.7px;
+    text-transform: uppercase; color: var(--text-muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-heading::after {
+    content: ""; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* Backward Lineage Timeline */
+  .lineage-list {
+    position: relative; padding-left: 18px;
+  }
+  .lineage-list::before {
+    content: ""; position: absolute; left: 6px; top: 8px; bottom: 8px;
+    width: 2px; background: linear-gradient(180deg, var(--gold), #E5DFD5);
+  }
+  .lineage-step {
+    position: relative; margin-bottom: 12px;
+    background: #fff; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .lineage-step.current {
+    border-color: var(--gold); background: #FFFBEB;
+  }
+  .lineage-step::before {
+    content: ""; position: absolute; left: -16px; top: 14px;
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #fff; border: 2.5px solid var(--gold);
+  }
+  .lineage-step.current::before { background: var(--gold); }
+  .step-gen {
+    font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+    color: #B45309; letter-spacing: 0.4px; margin-bottom: 5px;
+  }
+  .lineage-person {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer;
+    transition: background .12s;
+  }
+  .lineage-person:hover { background: #F5F2EC; }
+  .lp-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .lp-role { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+  .lp-dob {
+    font-size: 11.5px; font-weight: 600; color: #475569;
+    background: #F3EFE9; padding: 2px 7px; border-radius: 6px;
+    white-space: nowrap;
+  }
+  .lp-dob.has-dob { background: #FEF3C7; color: #92400E; }
+
+  .chip-list {
+    display: flex; flex-wrap: wrap; gap: 6px;
+  }
+  .person-chip {
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--border); background: #fff; cursor: pointer;
+    transition: all .12s;
+  }
+  .person-chip.male { border-left: 3px solid var(--male-border); }
+  .person-chip.female { border-left: 3px solid var(--female-border); }
+  .person-chip:hover { background: var(--surface-soft); transform: translateY(-1px); }
+
+  @media (max-width: 720px) {
+    header { padding: 8px 12px; }
+    .brand h1 { font-size: 16px; }
+    .search-wrap { width: 100%; order: 3; }
+    .subbar { top: 104px; padding: 6px 12px; }
+    #viewport { top: 142px; }
+    #drawer {
+      top: auto; left: 0; right: 0; bottom: 0;
+      width: 100%; max-width: 100%; height: 68vh;
+      border-left: none; border-top: 1px solid var(--border);
+      border-radius: 16px 16px 0 0;
+      transform: translateY(105%);
+    }
+    #drawer.open { transform: translateY(0); }
+    .hint-pill { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-crest">C</div>
+    <div>
+      <h1>Chauhan Family Tree</h1>
+      <div class="subtitle">90 Members · 5 Generations · 6 Branches</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Search family member..." autocomplete="off" />
+      <button class="search-clear" id="searchClear" title="Clear">×</button>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="btn-group" title="Switch Layout">
+      <button class="btn active" id="btnHorizontal">Horizontal</button>
+      <button class="btn" id="btnVertical">Vertical</button>
+    </div>
+
+    <button class="btn" id="btnExpandAll">Expand All</button>
+    <button class="btn" id="btnCollapseMain">Compact View</button>
+    <button class="btn" id="btnReset">Fit View</button>
+  </div>
+</header>
+
+<div class="subbar">
+  <div class="branch-pills" id="branchPills"></div>
+  <div class="legend">
+    <span class="legend-item"><span class="dot m"></span>Male</span>
+    <span class="legend-item"><span class="dot f"></span>Female</span>
+    <span class="legend-item"><span class="dot g"></span>Backward Lineage</span>
+  </div>
+</div>
+
+<div id="viewport">
+  <div id="stage">
+    <svg id="edges"></svg>
+    <div id="nodes"></div>
+  </div>
+</div>
+
+<div class="zoom-controls">
+  <button class="zoom-btn" id="zoomIn" title="Zoom In">+</button>
+  <button class="zoom-btn" id="zoomOut" title="Zoom Out">−</button>
+  <button class="zoom-btn" id="zoomFit" title="Fit to Screen">⌖</button>
+</div>
+
+<div class="hint-pill" id="hintPill">Click any name to reveal Date of Birth &amp; full backward lineage</div>
+
+<aside id="drawer">
+  <div class="drawer-header">
+    <div>
+      <div class="drawer-title" id="dName">—</div>
+      <div class="meta-badges" id="dBadges"></div>
+    </div>
+    <button class="drawer-close" id="drawerClose" title="Close">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<script>
+const DATA = {"people": {"p1": {"fullName": "Haji Gulam Hussain Chauhan", "shortName": "Haji Gulam Hussain", "gender": "M", "dob": "01-05-1930", "id": "p1", "isSpouse": false, "gen": 0, "fatherId": null, "motherId": null, "spouseIds": ["p2"], "branch": "Founders"}, "p2": {"fullName": "Sunnat Begam Chauhan", "shortName": "Sunnat Begam", "gender": "F", "dob": "23-09-1930", "id": "p2", "isSpouse": false, "gen": 0, "fatherId": null, "motherId": null, "spouseIds": ["p1"], "branch": "Founders"}, "p3": {"fullName": "Usman Gani Haji Gulam Hussain Chauhan", "shortName": "Usman Gani", "gender": "M", "dob": "10-08-1952", "id": "p3", "isSpouse": false, "gen": 1, "fatherId": "p1", "motherId": "p2", "spouseIds": ["p4"], "branch": "Usman Gani"}, "p4": {"fullName": "Hajra Usman Gani Chauhan", "shortName": "Hajra", "gender": "F", "dob": "02-10-1953", "id": "p4", "isSpouse": true, "gen": 1, "fatherId": null, "motherId": null, "spouseIds": ["p3"], "branch": "Usman Gani"}, "p5": {"fullName": "Rafique Usman Gani Chauhan", "shortName": "Rafique", "gender": "M", "dob": "", "id": "p5", "isSpouse": false, "gen": 2, "fatherId": "p3", "motherId": "p4", "spouseIds": [], "branch": "Usman Gani"}, "p6": {"fullName": "Mohd. Shafiq Usman Gani Chauhan", "shortName": "Mohd. Shafiq", "gender": "M", "dob": "06-07-1977", "id": "p6", "isSpouse": false, "gen": 2, "fatherId": "p3", "motherId": "p4", "spouseIds": ["p7"], "branch": "Usman Gani"}, "p7": {"fullName": "Shamim Shafiq Chauhan", "shortName": "Shamim", "gender": "F", "dob": "21-05-1978", "id": "p7", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p6"], "branch": "Usman Gani"}, "p8": {"fullName": "Zubair Shafiq Chauhan", "shortName": "Zubair", "gender": "M", "dob": "13-03-1995", "id": "p8", "isSpouse": false, "gen": 3, "fatherId": "p6", "motherId": "p7", "spouseIds": ["p9"], "branch": "Usman Gani"}, "p9": {"fullName": "Samreen Zubair Chauhan", "shortName": "Samreen", "gender": "F", "dob": "", "id": "p9", "isSpouse": true, "gen": 3, "fatherId": null, "motherId": null, "spouseIds": ["p8"], "branch": "Usman Gani"}, "p10": {"fullName": "Rukaiyya Zubair Chauhan", "shortName": "Rukaiyya", "gender": "F", "dob": "", "id": "p10", "isSpouse": false, "gen": 4, "fatherId": "p8", "motherId": "p9", "spouseIds": [], "branch": "Usman Gani"}, "p11": {"fullName": "Hajra Zubair Chauhan", "shortName": "Hajra", "gender": "F", "dob": "", "id": "p11", "isSpouse": false, "gen": 4, "fatherId": "p8", "motherId": "p9", "spouseIds": [], "branch": "Usman Gani"}, "p12": {"fullName": "Umar Shafiq Chauhan", "shortName": "Umar", "gender": "M", "dob": "24-11-1997", "id": "p12", "isSpouse": false, "gen": 3, "fatherId": "p6", "motherId": "p7", "spouseIds": ["p13"], "branch": "Usman Gani"}, "p13": {"fullName": "Afsana Umar Chauhan", "shortName": "Afsana", "gender": "F", "dob": "", "id": "p13", "isSpouse": true, "gen": 3, "fatherId": null, "motherId": null, "spouseIds": ["p12"], "branch": "Usman Gani"}, "p14": {"fullName": "Abubakar Umar Chauhan", "shortName": "Abubakar", "gender": "M", "dob": "", "id": "p14", "isSpouse": false, "gen": 4, "fatherId": "p12", "motherId": "p13", "spouseIds": [], "branch": "Usman Gani"}, "p15": {"fullName": "Hafsa Umar Chauhan", "shortName": "Hafsa", "gender": "F", "dob": "", "id": "p15", "isSpouse": false, "gen": 4, "fatherId": "p12", "motherId": "p13", "spouseIds": [], "branch": "Usman Gani"}, "p16": {"fullName": "Saad Shafiq Chauhan", "shortName": "Saad", "gender": "M", "dob": "", "id": "p16", "isSpouse": false, "gen": 3, "fatherId": "p6", "motherId": "p7", "spouseIds": ["p17"], "branch": "Usman Gani"}, "p17": {"fullName": "Shifa Saad Chauhan", "shortName": "Shifa", "gender": "F", "dob": "", "id": "p17", "isSpouse": true, "gen": 3, "fatherId": null, "motherId": null, "spouseIds": ["p16"], "branch": "Usman Gani"}, "p18": {"fullName": "Atiq Usman Gani Chauhan", "shortName": "Atiq", "gender": "M", "dob": "09-08-1985", "id": "p18", "isSpouse": false, "gen": 2, "fatherId": "p3", "motherId": "p4", "spouseIds": ["p19"], "branch": "Usman Gani"}, "p19": {"fullName": "Zainab Atiq Chauhan", "shortName": "Zainab", "gender": "F", "dob": "07-07-1986", "id": "p19", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p18"], "branch": "Usman Gani"}, "p20": {"fullName": "Humera Atiq Chauhan", "shortName": "Humera", "gender": "F", "dob": "", "id": "p20", "isSpouse": false, "gen": 3, "fatherId": "p18", "motherId": "p19", "spouseIds": [], "branch": "Usman Gani"}, "p21": {"fullName": "Maaz Atiq Chauhan", "shortName": "Maaz", "gender": "M", "dob": "", "id": "p21", "isSpouse": false, "gen": 3, "fatherId": "p18", "motherId": "p19", "spouseIds": [], "branch": "Usman Gani"}, "p22": {"fullName": "Zaid Atiq Chauhan", "shortName": "Zaid", "gender": "M", "dob": "", "id": "p22", "isSpouse": false, "gen": 3, "fatherId": "p18", "motherId": "p19", "spouseIds": [], "branch": "Usman Gani"}, "p23": {"fullName": "Rehmat Usman Gani Chauhan", "shortName": "Rehmat", "gender": "F", "dob": "", "id": "p23", "isSpouse": false, "gen": 2, "fatherId": "p3", "motherId": "p4", "spouseIds": [], "branch": "Usman Gani"}, "p24": {"fullName": "Tasleem Usman Gani Chauhan", "shortName": "Tasleem", "gender": "F", "dob": "", "id": "p24", "isSpouse": false, "gen": 2, "fatherId": "p3", "motherId": "p4", "spouseIds": [], "branch": "Usman Gani"}, "p25": {"fullName": "Iqbal Hussain Haji Gulam Hussain Chauhan", "shortName": "Iqbal Hussain", "gender": "M", "dob": "05-08-1958", "id": "p25", "isSpouse": false, "gen": 1, "fatherId": "p1", "motherId": "p2", "spouseIds": ["p26"], "branch": "Iqbal Hussain"}, "p26": {"fullName": "Bismillah Iqbal Chauhan", "shortName": "Bismillah", "gender": "F", "dob": "05-01-1960", "id": "p26", "isSpouse": true, "gen": 1, "fatherId": null, "motherId": null, "spouseIds": ["p25"], "branch": "Iqbal Hussain"}, "p27": {"fullName": "Mohd. Asif Iqbal Hussain Chauhan", "shortName": "Mohd. Asif", "gender": "M", "dob": "10-12-1978", "id": "p27", "isSpouse": false, "gen": 2, "fatherId": "p25", "motherId": "p26", "spouseIds": ["p28"], "branch": "Iqbal Hussain"}, "p28": {"fullName": "Shabana Asif Chauhan", "shortName": "Shabana", "gender": "F", "dob": "15-06-1982", "id": "p28", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p27"], "branch": "Iqbal Hussain"}, "p29": {"fullName": "Hassaan Asif Chauhan", "shortName": "Hassaan", "gender": "M", "dob": "09-11-2002", "id": "p29", "isSpouse": false, "gen": 3, "fatherId": "p27", "motherId": "p28", "spouseIds": [], "branch": "Iqbal Hussain"}, "p30": {"fullName": "Affaan Asif Chauhan", "shortName": "Affaan", "gender": "M", "dob": "", "id": "p30", "isSpouse": false, "gen": 3, "fatherId": "p27", "motherId": "p28", "spouseIds": [], "branch": "Iqbal Hussain"}, "p31": {"fullName": "Arif Iqbal Hussain Chauhan", "shortName": "Arif", "gender": "M", "dob": "24-10-1983", "id": "p31", "isSpouse": false, "gen": 2, "fatherId": "p25", "motherId": "p26", "spouseIds": ["p32"], "branch": "Iqbal Hussain"}, "p32": {"fullName": "Asma Arif Chauhan", "shortName": "Asma", "gender": "F", "dob": "09-05-1992", "id": "p32", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p31"], "branch": "Iqbal Hussain"}, "p33": {"fullName": "Laiba Arif Chauhan", "shortName": "Laiba", "gender": "F", "dob": "", "id": "p33", "isSpouse": false, "gen": 3, "fatherId": "p31", "motherId": "p32", "spouseIds": [], "branch": "Iqbal Hussain"}, "p34": {"fullName": "Ammar Arif Chauhan", "shortName": "Ammar", "gender": "M", "dob": "", "id": "p34", "isSpouse": false, "gen": 3, "fatherId": "p31", "motherId": "p32", "spouseIds": [], "branch": "Iqbal Hussain"}, "p35": {"fullName": "Umar Arif Chauhan", "shortName": "Umar", "gender": "M", "dob": "", "id": "p35", "isSpouse": false, "gen": 3, "fatherId": "p31", "motherId": "p32", "spouseIds": [], "branch": "Iqbal Hussain"}, "p36": {"fullName": "Shabnam Iqbal Hussain Chauhan", "shortName": "Shabnam", "gender": "F", "dob": "", "id": "p36", "isSpouse": false, "gen": 2, "fatherId": "p25", "motherId": "p26", "spouseIds": [], "branch": "Iqbal Hussain"}, "p37": {"fullName": "Altaf Hussain Haji Gulam Hussain Chauhan", "shortName": "Altaf Hussain", "gender": "M", "dob": "25-06-1961", "id": "p37", "isSpouse": false, "gen": 1, "fatherId": "p1", "motherId": "p2", "spouseIds": ["p38", "p39"], "branch": "Altaf Hussain"}, "p38": {"fullName": "Ulfat Altaf Chauhan", "shortName": "Ulfat", "gender": "F", "dob": "05-01-1964", "id": "p38", "isSpouse": true, "gen": 1, "fatherId": null, "motherId": null, "spouseIds": ["p37"], "branch": "Altaf Hussain"}, "p39": {"fullName": "Ayesha Altaf Chauhan", "shortName": "Ayesha", "gender": "F", "dob": "02-11-1974", "id": "p39", "isSpouse": true, "gen": 1, "fatherId": null, "motherId": null, "spouseIds": ["p37"], "branch": "Altaf Hussain"}, "p40": {"fullName": "Anjum Altaf Chauhan", "shortName": "Anjum", "gender": "F", "dob": "", "id": "p40", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p38", "spouseIds": [], "branch": "Altaf Hussain"}, "p41": {"fullName": "Aafreen Altaf Chauhan", "shortName": "Aafreen", "gender": "F", "dob": "", "id": "p41", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p38", "spouseIds": [], "branch": "Altaf Hussain"}, "p42": {"fullName": "Altamash Altaf Chauhan", "shortName": "Altamash", "gender": "M", "dob": "18-04-1984", "id": "p42", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p38", "spouseIds": ["p43"], "branch": "Altaf Hussain"}, "p43": {"fullName": "Mumtaz Altamash Chauhan", "shortName": "Mumtaz", "gender": "F", "dob": "04-12-1984", "id": "p43", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p42"], "branch": "Altaf Hussain"}, "p44": {"fullName": "Ubaidullah Altamash Chauhan", "shortName": "Ubaidullah", "gender": "M", "dob": "", "id": "p44", "isSpouse": false, "gen": 3, "fatherId": "p42", "motherId": "p43", "spouseIds": [], "branch": "Altaf Hussain"}, "p45": {"fullName": "Afiya Altamash Chauhan", "shortName": "Afiya", "gender": "F", "dob": "", "id": "p45", "isSpouse": false, "gen": 3, "fatherId": "p42", "motherId": "p43", "spouseIds": [], "branch": "Altaf Hussain"}, "p46": {"fullName": "Afifa Altamash Chauhan", "shortName": "Afifa", "gender": "F", "dob": "", "id": "p46", "isSpouse": false, "gen": 3, "fatherId": "p42", "motherId": "p43", "spouseIds": [], "branch": "Altaf Hussain"}, "p47": {"fullName": "Ayman Altamash Chauhan", "shortName": "Ayman", "gender": "F", "dob": "", "id": "p47", "isSpouse": false, "gen": 3, "fatherId": "p42", "motherId": "p43", "spouseIds": [], "branch": "Altaf Hussain"}, "p48": {"fullName": "Madiha Altamash Chauhan", "shortName": "Madiha", "gender": "F", "dob": "", "id": "p48", "isSpouse": false, "gen": 3, "fatherId": "p42", "motherId": "p43", "spouseIds": [], "branch": "Altaf Hussain"}, "p49": {"fullName": "Ahmed Altaf Chauhan", "shortName": "Ahmed", "gender": "M", "dob": "27-06-1995", "id": "p49", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p38", "spouseIds": ["p50"], "branch": "Altaf Hussain"}, "p50": {"fullName": "Lubna Ahmed Chauhan", "shortName": "Lubna", "gender": "F", "dob": "", "id": "p50", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p49"], "branch": "Altaf Hussain"}, "p51": {"fullName": "Hafsa Ahmed Chauhan", "shortName": "Hafsa", "gender": "F", "dob": "", "id": "p51", "isSpouse": false, "gen": 3, "fatherId": "p49", "motherId": "p50", "spouseIds": [], "branch": "Altaf Hussain"}, "p52": {"fullName": "Hamna Ahmed Chauhan", "shortName": "Hamna", "gender": "F", "dob": "", "id": "p52", "isSpouse": false, "gen": 3, "fatherId": "p49", "motherId": "p50", "spouseIds": [], "branch": "Altaf Hussain"}, "p53": {"fullName": "Mohammed Altaf Chauhan", "shortName": "Mohammed", "gender": "M", "dob": "07-07-1997", "id": "p53", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p38", "spouseIds": ["p54"], "branch": "Altaf Hussain"}, "p54": {"fullName": "Ayesha Mohammed Chauhan", "shortName": "Ayesha", "gender": "F", "dob": "", "id": "p54", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p53"], "branch": "Altaf Hussain"}, "p55": {"fullName": "Hasan Mohammed Chauhan", "shortName": "Hasan", "gender": "M", "dob": "", "id": "p55", "isSpouse": false, "gen": 3, "fatherId": "p53", "motherId": "p54", "spouseIds": [], "branch": "Altaf Hussain"}, "p56": {"fullName": "Asma Altaf Chauhan", "shortName": "Asma", "gender": "F", "dob": "", "id": "p56", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p38", "spouseIds": [], "branch": "Altaf Hussain"}, "p57": {"fullName": "Abdullah Altaf Chauhan", "shortName": "Abdullah", "gender": "M", "dob": "01-01-2000", "id": "p57", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p39", "spouseIds": ["p58"], "branch": "Altaf Hussain"}, "p58": {"fullName": "Amrin Abdullah Chauhan", "shortName": "Amrin", "gender": "F", "dob": "", "id": "p58", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p57"], "branch": "Altaf Hussain"}, "p59": {"fullName": "Arfa Abdullah Chauhan", "shortName": "Arfa", "gender": "F", "dob": "", "id": "p59", "isSpouse": false, "gen": 3, "fatherId": "p57", "motherId": "p58", "spouseIds": [], "branch": "Altaf Hussain"}, "p60": {"fullName": "Abdurrahman Altaf Chauhan", "shortName": "Abdurrahman", "gender": "M", "dob": "02-04-2002", "id": "p60", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p39", "spouseIds": ["p61"], "branch": "Altaf Hussain"}, "p61": {"fullName": "Aaliya Abdurrahman Chauhan", "shortName": "Aaliya", "gender": "F", "dob": "", "id": "p61", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p60"], "branch": "Altaf Hussain"}, "p62": {"fullName": "Usama Altaf Chauhan", "shortName": "Usama", "gender": "M", "dob": "", "id": "p62", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p38", "spouseIds": ["p63"], "branch": "Altaf Hussain"}, "p63": {"fullName": "Saaima Usama Chauhan", "shortName": "Saaima", "gender": "F", "dob": "", "id": "p63", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p62"], "branch": "Altaf Hussain"}, "p64": {"fullName": "Ali Ahmed Altaf Chauhan", "shortName": "Ali Ahmed", "gender": "M", "dob": "", "id": "p64", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p39", "spouseIds": [], "branch": "Altaf Hussain"}, "p65": {"fullName": "Abdurraheem Altaf Chauhan", "shortName": "Abdurraheem", "gender": "M", "dob": "", "id": "p65", "isSpouse": false, "gen": 2, "fatherId": "p37", "motherId": "p39", "spouseIds": [], "branch": "Altaf Hussain"}, "p66": {"fullName": "Mustaque Hussain Haji Gulam Hussain Chauhan", "shortName": "Mustaque Hussain", "gender": "M", "dob": "16-03-1964", "id": "p66", "isSpouse": false, "gen": 1, "fatherId": "p1", "motherId": "p2", "spouseIds": ["p67"], "branch": "Mustaque Hussain"}, "p67": {"fullName": "Zubaida Mustaq Chauhan", "shortName": "Zubaida", "gender": "F", "dob": "29-03-1972", "id": "p67", "isSpouse": true, "gen": 1, "fatherId": null, "motherId": null, "spouseIds": ["p66"], "branch": "Mustaque Hussain"}, "p68": {"fullName": "Musarrat Mustaq Chauhan", "shortName": "Musarrat", "gender": "F", "dob": "", "id": "p68", "isSpouse": false, "gen": 2, "fatherId": "p66", "motherId": "p67", "spouseIds": [], "branch": "Mustaque Hussain"}, "p69": {"fullName": "Minhaj Mustaq Chauhan", "shortName": "Minhaj", "gender": "F", "dob": "", "id": "p69", "isSpouse": false, "gen": 2, "fatherId": "p66", "motherId": "p67", "spouseIds": [], "branch": "Mustaque Hussain"}, "p70": {"fullName": "Zainab Mustaq Chauhan", "shortName": "Zainab", "gender": "F", "dob": "", "id": "p70", "isSpouse": false, "gen": 2, "fatherId": "p66", "motherId": "p67", "spouseIds": [], "branch": "Mustaque Hussain"}, "p71": {"fullName": "Juveriya Mustaq Chauhan", "shortName": "Juveriya", "gender": "F", "dob": "", "id": "p71", "isSpouse": false, "gen": 2, "fatherId": "p66", "motherId": "p67", "spouseIds": [], "branch": "Mustaque Hussain"}, "p72": {"fullName": "Mustafa Mustaq Chauhan", "shortName": "Mustafa", "gender": "M", "dob": "24-03-2001", "id": "p72", "isSpouse": false, "gen": 2, "fatherId": "p66", "motherId": "p67", "spouseIds": ["p73"], "branch": "Mustaque Hussain"}, "p73": {"fullName": "Shaheen Mustafa Chauhan", "shortName": "Shaheen", "gender": "F", "dob": "", "id": "p73", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p72"], "branch": "Mustaque Hussain"}, "p74": {"fullName": "Liyaquat Hussain Haji Gulam Hussain Chauhan", "shortName": "Liyaquat Hussain", "gender": "M", "dob": "25-06-1966", "id": "p74", "isSpouse": false, "gen": 1, "fatherId": "p1", "motherId": "p2", "spouseIds": ["p75"], "branch": "Liyaquat Hussain"}, "p75": {"fullName": "Khatun Liyaquat Chauhan", "shortName": "Khatun", "gender": "F", "dob": "01-01-1969", "id": "p75", "isSpouse": true, "gen": 1, "fatherId": null, "motherId": null, "spouseIds": ["p74"], "branch": "Liyaquat Hussain"}, "p76": {"fullName": "Danish Liyaquat Chauhan", "shortName": "Danish", "gender": "M", "dob": "26-05-1988", "id": "p76", "isSpouse": false, "gen": 2, "fatherId": "p74", "motherId": "p75", "spouseIds": ["p77"], "branch": "Liyaquat Hussain"}, "p77": {"fullName": "Farha Danish Chauhan", "shortName": "Farha", "gender": "F", "dob": "01-08-1988", "id": "p77", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p76"], "branch": "Liyaquat Hussain"}, "p78": {"fullName": "Fahad Danish Chauhan", "shortName": "Fahad", "gender": "M", "dob": "", "id": "p78", "isSpouse": false, "gen": 3, "fatherId": "p76", "motherId": "p77", "spouseIds": [], "branch": "Liyaquat Hussain"}, "p79": {"fullName": "Labiba Danish Chauhan", "shortName": "Labiba", "gender": "F", "dob": "", "id": "p79", "isSpouse": false, "gen": 3, "fatherId": "p76", "motherId": "p77", "spouseIds": [], "branch": "Liyaquat Hussain"}, "p80": {"fullName": "Ibrahim Danish Chauhan", "shortName": "Ibrahim", "gender": "M", "dob": "", "id": "p80", "isSpouse": false, "gen": 3, "fatherId": "p76", "motherId": "p77", "spouseIds": [], "branch": "Liyaquat Hussain"}, "p81": {"fullName": "Khalid Liyaquat Chauhan", "shortName": "Khalid", "gender": "M", "dob": "", "id": "p81", "isSpouse": false, "gen": 2, "fatherId": "p74", "motherId": "p75", "spouseIds": ["p82"], "branch": "Liyaquat Hussain"}, "p82": {"fullName": "Fiza Khalid Chauhan", "shortName": "Fiza", "gender": "F", "dob": "", "id": "p82", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p81"], "branch": "Liyaquat Hussain"}, "p83": {"fullName": "Zakir Hussain Haji Gulam Hussain Chauhan", "shortName": "Zakir Hussain", "gender": "M", "dob": "25-06-1967", "id": "p83", "isSpouse": false, "gen": 1, "fatherId": "p1", "motherId": "p2", "spouseIds": ["p84"], "branch": "Zakir Hussain"}, "p84": {"fullName": "Taj Bano Zakir Chauhan", "shortName": "Taj Bano", "gender": "F", "dob": "15-01-1969", "id": "p84", "isSpouse": true, "gen": 1, "fatherId": null, "motherId": null, "spouseIds": ["p83"], "branch": "Zakir Hussain"}, "p85": {"fullName": "Mohd. Tahir Zakir Chauhan", "shortName": "Mohd. Tahir", "gender": "M", "dob": "25-09-1987", "id": "p85", "isSpouse": false, "gen": 2, "fatherId": "p83", "motherId": "p84", "spouseIds": ["p86"], "branch": "Zakir Hussain"}, "p86": {"fullName": "Ayesha Tahir Chauhan", "shortName": "Ayesha", "gender": "F", "dob": "", "id": "p86", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p85"], "branch": "Zakir Hussain"}, "p87": {"fullName": "Zeba Zakir Chauhan", "shortName": "Zeba", "gender": "F", "dob": "", "id": "p87", "isSpouse": false, "gen": 2, "fatherId": "p83", "motherId": "p84", "spouseIds": [], "branch": "Zakir Hussain"}, "p88": {"fullName": "Zeenat Zakir Chauhan", "shortName": "Zeenat", "gender": "F", "dob": "", "id": "p88", "isSpouse": false, "gen": 2, "fatherId": "p83", "motherId": "p84", "spouseIds": [], "branch": "Zakir Hussain"}, "p89": {"fullName": "Talha Zakir Chauhan", "shortName": "Talha", "gender": "M", "dob": "", "id": "p89", "isSpouse": false, "gen": 2, "fatherId": "p83", "motherId": "p84", "spouseIds": ["p90"], "branch": "Zakir Hussain"}, "p90": {"fullName": "Iqra Talha Chauhan", "shortName": "Iqra", "gender": "F", "dob": "", "id": "p90", "isSpouse": true, "gen": 2, "fatherId": null, "motherId": null, "spouseIds": ["p89"], "branch": "Zakir Hussain"}}, "unions": [{"id": "u1", "husbandId": "p1", "wifeId": "p2", "label": "", "childrenIds": ["p3", "p25", "p37", "p66", "p74", "p83"]}, {"id": "u2", "husbandId": "p3", "wifeId": "p4", "label": "", "childrenIds": ["p5", "p6", "p18", "p23", "p24"]}, {"id": "u3", "husbandId": "p6", "wifeId": "p7", "label": "", "childrenIds": ["p8", "p12", "p16"]}, {"id": "u4", "husbandId": "p8", "wifeId": "p9", "label": "", "childrenIds": ["p10", "p11"]}, {"id": "u5", "husbandId": "p12", "wifeId": "p13", "label": "", "childrenIds": ["p14", "p15"]}, {"id": "u6", "husbandId": "p16", "wifeId": "p17", "label": "", "childrenIds": []}, {"id": "u7", "husbandId": "p18", "wifeId": "p19", "label": "", "childrenIds": ["p20", "p21", "p22"]}, {"id": "u8", "husbandId": "p25", "wifeId": "p26", "label": "", "childrenIds": ["p27", "p31", "p36"]}, {"id": "u9", "husbandId": "p27", "wifeId": "p28", "label": "", "childrenIds": ["p29", "p30"]}, {"id": "u10", "husbandId": "p31", "wifeId": "p32", "label": "", "childrenIds": ["p33", "p34", "p35"]}, {"id": "u11", "husbandId": "p37", "wifeId": "p38", "label": "1st Wife", "childrenIds": ["p40", "p41", "p42", "p49", "p53", "p56", "p62"]}, {"id": "u12", "husbandId": "p37", "wifeId": "p39", "label": "2nd Wife", "childrenIds": ["p57", "p60", "p64", "p65"]}, {"id": "u13", "husbandId": "p42", "wifeId": "p43", "label": "", "childrenIds": ["p44", "p45", "p46", "p47", "p48"]}, {"id": "u14", "husbandId": "p49", "wifeId": "p50", "label": "", "childrenIds": ["p51", "p52"]}, {"id": "u15", "husbandId": "p53", "wifeId": "p54", "label": "", "childrenIds": ["p55"]}, {"id": "u16", "husbandId": "p57", "wifeId": "p58", "label": "", "childrenIds": ["p59"]}, {"id": "u17", "husbandId": "p60", "wifeId": "p61", "label": "", "childrenIds": []}, {"id": "u18", "husbandId": "p62", "wifeId": "p63", "label": "", "childrenIds": []}, {"id": "u19", "husbandId": "p66", "wifeId": "p67", "label": "", "childrenIds": ["p68", "p69", "p70", "p71", "p72"]}, {"id": "u20", "husbandId": "p72", "wifeId": "p73", "label": "", "childrenIds": []}, {"id": "u21", "husbandId": "p74", "wifeId": "p75", "label": "", "childrenIds": ["p76", "p81"]}, {"id": "u22", "husbandId": "p76", "wifeId": "p77", "label": "", "childrenIds": ["p78", "p79", "p80"]}, {"id": "u23", "husbandId": "p81", "wifeId": "p82", "label": "", "childrenIds": []}, {"id": "u24", "husbandId": "p83", "wifeId": "p84", "label": "", "childrenIds": ["p85", "p87", "p88", "p89"]}, {"id": "u25", "husbandId": "p85", "wifeId": "p86", "label": "", "childrenIds": []}, {"id": "u26", "husbandId": "p89", "wifeId": "p90", "label": "", "childrenIds": []}], "rootId": "p1"};
+
+const people = DATA.people;
+const unions = DATA.unions;
+const rootId = DATA.rootId;
+
+const unionsByHusband = {};
+const unionByWife = {};
+unions.forEach(u => {
+  if (!unionsByHusband[u.husbandId]) unionsByHusband[u.husbandId] = [];
+  unionsByHusband[u.husbandId].push(u);
+  if (u.wifeId) unionByWife[u.wifeId] = u;
+});
+
+let orientation = 'horizontal';
+let activeBranch = 'ALL';
+let collapsedNodes = new Set();
+let selectedId = null;
+let highlightedIds = new Set();
+let highlightedEdges = new Set();
+
+let scale = 0.85;
+let panX = 40;
+let panY = 40;
+let isDragging = false;
+let startX = 0, startY = 0;
+
+const viewport = document.getElementById('viewport');
+const stage = document.getElementById('stage');
+const edgesSvg = document.getElementById('edges');
+const nodesDiv = document.getElementById('nodes');
+const drawer = document.getElementById('drawer');
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function formatDOB(dob) {
+  if (!dob) return { text: 'Not recorded', hasDob: false };
+  const parts = dob.split('-');
+  if (parts.length !== 3) return { text: dob, hasDob: true };
+  const d = parseInt(parts[0], 10);
+  const m = parseInt(parts[1], 10) - 1;
+  const y = parseInt(parts[2], 10);
+  return { text: `${String(d).padStart(2,'0')} ${MONTHS[m] || parts[1]} ${y}`, hasDob: true };
+}
+
+function genLabel(gen) {
+  const map = {
+    0: 'Founders',
+    1: '2nd Generation',
+    2: '3rd Generation',
+    3: '4th Generation',
+    4: '5th Generation'
+  };
+  return map[gen] || `Generation ${gen + 1}`;
+}
+
+function buildUnit(personId) {
+  const uList = unionsByHusband[personId] || [];
+  const spouseUnits = uList.map(u => {
+    let kids = u.childrenIds;
+    if (personId === rootId && activeBranch !== 'ALL') {
+      kids = kids.filter(cid => people[cid].shortName === activeBranch);
+    }
+    return {
+      unionId: u.id,
+      wifeId: u.wifeId,
+      label: u.label || '',
+      children: kids.map(cid => buildUnit(cid))
+    };
+  });
+  return { personId, spouseUnits };
+}
+
+function countDescendants(unit) {
+  let count = 0;
+  unit.spouseUnits.forEach(su => {
+    su.children.forEach(ch => {
+      count += 1 + ch.spouseUnits.length + countDescendants(ch);
+    });
+  });
+  return count;
+}
+
+const CARD_W = 166;
+const CARD_H = 50;
+const SPOUSE_GAP = 18;
+const H_GEN_GAP = 90;
+const H_SIB_GAP = 16;
+const V_GEN_GAP = 76;
+const V_SIB_GAP = 22;
+
+let layoutNodes = [];
+let layoutEdges = [];
+let layoutButtons = [];
+let layoutLabels = [];
+let nodePosMap = {};
+
+function computeLayout() {
+  layoutNodes = [];
+  layoutEdges = [];
+  layoutButtons = [];
+  layoutLabels = [];
+  nodePosMap = {};
+
+  const rootUnit = buildUnit(rootId);
+  if (orientation === 'horizontal') layoutHorizontal(rootUnit);
+  else layoutVertical(rootUnit);
+}
+
+function measureH(unit) {
+  if (unit.spouseUnits.length > 1) {
+    let totalH = 0;
+    unit._subHeights = unit.spouseUnits.map((su, idx) => {
+      const isCol = collapsedNodes.has(su.unionId);
+      let kidsH = 0;
+      if (!isCol && su.children.length > 0) {
+        su.children.forEach((c, i) => {
+          kidsH += measureH(c) + (i > 0 ? H_SIB_GAP : 0);
+        });
+      }
+      const blockH = Math.max(CARD_H, kidsH);
+      totalH += blockH + (idx > 0 ? H_SIB_GAP + 14 : 0);
+      return blockH;
+    });
+    unit._height = Math.max(CARD_H, totalH);
+    return unit._height;
+  }
+
+  const su = unit.spouseUnits[0];
+  const selfH = su ? (CARD_H * 2 + 8) : CARD_H;
+  if (!su || collapsedNodes.has(su.unionId) || su.children.length === 0) {
+    unit._height = selfH;
+    return selfH;
+  }
+  let kidsH = 0;
+  su.children.forEach((c, i) => {
+    kidsH += measureH(c) + (i > 0 ? H_SIB_GAP : 0);
+  });
+  unit._height = Math.max(selfH, kidsH);
+  return unit._height;
+}
+
+function placeH(unit, x, yTop) {
+  const h = unit._height;
+
+  if (unit.spouseUnits.length > 1) {
+    const husbandY = yTop + h / 2 - CARD_H / 2;
+    addNode(unit.personId, x, husbandY);
+
+    const wifeX = x + CARD_W + 46;
+    let curY = yTop;
+
+    unit.spouseUnits.forEach((su, idx) => {
+      const blockH = unit._subHeights[idx];
+      const wifeY = curY + blockH / 2 - CARD_H / 2;
+      addNode(su.wifeId, wifeX, wifeY);
+
+      layoutEdges.push({
+        id: `sp-${unit.personId}-${su.wifeId}`,
+        x1: x + CARD_W, y1: husbandY + CARD_H / 2,
+        x2: wifeX, y2: wifeY + CARD_H / 2,
+        type: 'spouse', fromId: unit.personId, toId: su.wifeId
+      });
+
+      if (su.label) {
+        layoutLabels.push({ text: su.label, x: wifeX + 4, y: wifeY - 16 });
+      }
+
+      const isCol = collapsedNodes.has(su.unionId);
+      if (su.children.length > 0) {
+        const descCount = su.children.reduce((acc, c) => acc + 1 + c.spouseUnits.length + countDescendants(c), 0);
+        layoutButtons.push({
+          key: su.unionId,
+          x: wifeX + CARD_W + 14,
+          y: wifeY + CARD_H / 2,
+          collapsed: isCol,
+          count: descCount
+        });
+      }
+
+      if (!isCol && su.children.length > 0) {
+        let kidsTotalH = su.children.reduce((acc, c, i) => acc + c._height + (i > 0 ? H_SIB_GAP : 0), 0);
+        let ky = curY + (blockH - kidsTotalH) / 2;
+        const childX = wifeX + CARD_W + H_GEN_GAP;
+
+        su.children.forEach(c => {
+          const cy = placeH(c, childX, ky);
+          layoutEdges.push({
+            id: `ch-${su.wifeId}-${c.personId}`,
+            x1: wifeX + CARD_W, y1: wifeY + CARD_H / 2,
+            x2: childX, y2: cy,
+            type: 'child', fromId: su.wifeId, toId: c.personId, fatherId: unit.personId
+          });
+          ky += c._height + H_SIB_GAP;
+        });
+      }
+      curY += blockH + H_SIB_GAP + 14;
+    });
+
+    return husbandY + CARD_H / 2;
+  }
+
+  const su = unit.spouseUnits[0];
+  const centerY = yTop + h / 2;
+
+  if (su) {
+    const hY = centerY - CARD_H - 4;
+    const wY = centerY + 4;
+    addNode(unit.personId, x, hY);
+    addNode(su.wifeId, x, wY);
+
+    layoutEdges.push({
+      id: `sp-${unit.personId}-${su.wifeId}`,
+      x1: x + CARD_W / 2, y1: hY + CARD_H,
+      x2: x + CARD_W / 2, y2: wY,
+      type: 'spouse', fromId: unit.personId, toId: su.wifeId
+    });
+
+    const isCol = collapsedNodes.has(su.unionId);
+    if (su.children.length > 0) {
+      const descCount = su.children.reduce((acc, c) => acc + 1 + c.spouseUnits.length + countDescendants(c), 0);
+      layoutButtons.push({
+        key: su.unionId,
+        x: x + CARD_W + 14,
+        y: centerY,
+        collapsed: isCol,
+        count: descCount
+      });
+    }
+
+    if (!isCol && su.children.length > 0) {
+      let kidsTotalH = su.children.reduce((acc, c, i) => acc + c._height + (i > 0 ? H_SIB_GAP : 0), 0);
+      let ky = yTop + (h - kidsTotalH) / 2;
+      const childX = x + CARD_W + H_GEN_GAP;
+
+      su.children.forEach(c => {
+        const cy = placeH(c, childX, ky);
+        layoutEdges.push({
+          id: `ch-${unit.personId}-${c.personId}`,
+          x1: x + CARD_W, y1: centerY,
+          x2: childX, y2: cy,
+          type: 'child', fromId: unit.personId, toId: c.personId, motherId: su.wifeId
+        });
+        ky += c._height + H_SIB_GAP;
+      });
+    }
+    return hY + CARD_H / 2;
+  } else {
+    const py = centerY - CARD_H / 2;
+    addNode(unit.personId, x, py);
+    return centerY;
+  }
+}
+
+function layoutHorizontal(rootUnit) {
+  measureH(rootUnit);
+  placeH(rootUnit, 40, 40);
+}
+
+function measureV(unit) {
+  if (unit.spouseUnits.length > 1) {
+    let totalW = 0;
+    unit._subWidths = unit.spouseUnits.map((su, idx) => {
+      const isCol = collapsedNodes.has(su.unionId);
+      let kidsW = 0;
+      if (!isCol && su.children.length > 0) {
+        su.children.forEach((c, i) => {
+          kidsW += measureV(c) + (i > 0 ? V_SIB_GAP : 0);
+        });
+      }
+      const blockW = Math.max(CARD_W, kidsW);
+      totalW += blockW + (idx > 0 ? V_SIB_GAP + 24 : 0);
+      return blockW;
+    });
+    unit._width = Math.max(CARD_W, totalW);
+    return unit._width;
+  }
+
+  const su = unit.spouseUnits[0];
+  const selfW = su ? (CARD_W * 2 + SPOUSE_GAP) : CARD_W;
+  if (!su || collapsedNodes.has(su.unionId) || su.children.length === 0) {
+    unit._width = selfW;
+    return selfW;
+  }
+  let kidsW = 0;
+  su.children.forEach((c, i) => {
+    kidsW += measureV(c) + (i > 0 ? V_SIB_GAP : 0);
+  });
+  unit._width = Math.max(selfW, kidsW);
+  return unit._width;
+}
+
+function placeV(unit, xLeft, y) {
+  const w = unit._width;
+
+  if (unit.spouseUnits.length > 1) {
+    const husbandX = xLeft + w / 2 - CARD_W / 2;
+    addNode(unit.personId, husbandX, y);
+
+    const wifeY = y + CARD_H + 38;
+    let curX = xLeft;
+
+    unit.spouseUnits.forEach((su, idx) => {
+      const blockW = unit._subWidths[idx];
+      const wifeX = curX + blockW / 2 - CARD_W / 2;
+      addNode(su.wifeId, wifeX, wifeY);
+
+      layoutEdges.push({
+        id: `sp-${unit.personId}-${su.wifeId}`,
+        x1: husbandX + CARD_W / 2, y1: y + CARD_H,
+        x2: wifeX + CARD_W / 2, y2: wifeY,
+        type: 'spouse', fromId: unit.personId, toId: su.wifeId
+      });
+
+      if (su.label) {
+        layoutLabels.push({ text: su.label, x: wifeX + 4, y: wifeY - 16 });
+      }
+
+      const isCol = collapsedNodes.has(su.unionId);
+      if (su.children.length > 0) {
+        const descCount = su.children.reduce((acc, c) => acc + 1 + c.spouseUnits.length + countDescendants(c), 0);
+        layoutButtons.push({
+          key: su.unionId,
+          x: wifeX + CARD_W / 2,
+          y: wifeY + CARD_H + 14,
+          collapsed: isCol,
+          count: descCount
+        });
+      }
+
+      if (!isCol && su.children.length > 0) {
+        let kidsTotalW = su.children.reduce((acc, c, i) => acc + c._width + (i > 0 ? V_SIB_GAP : 0), 0);
+        let kx = curX + (blockW - kidsTotalW) / 2;
+        const childY = wifeY + CARD_H + V_GEN_GAP;
+
+        su.children.forEach(c => {
+          const cx = placeV(c, kx, childY);
+          layoutEdges.push({
+            id: `ch-${su.wifeId}-${c.personId}`,
+            x1: wifeX + CARD_W / 2, y1: wifeY + CARD_H,
+            x2: cx, y2: childY,
+            type: 'child', fromId: su.wifeId, toId: c.personId, fatherId: unit.personId
+          });
+          kx += c._width + V_SIB_GAP;
+        });
+      }
+      curX += blockW + V_SIB_GAP + 24;
+    });
+
+    return husbandX + CARD_W / 2;
+  }
+
+  const su = unit.spouseUnits[0];
+  const centerX = xLeft + w / 2;
+
+  if (su) {
+    const hX = centerX - CARD_W - SPOUSE_GAP / 2;
+    const wX = centerX + SPOUSE_GAP / 2;
+    addNode(unit.personId, hX, y);
+    addNode(su.wifeId, wX, y);
+
+    layoutEdges.push({
+      id: `sp-${unit.personId}-${su.wifeId}`,
+      x1: hX + CARD_W, y1: y + CARD_H / 2,
+      x2: wX, y2: y + CARD_H / 2,
+      type: 'spouse', fromId: unit.personId, toId: su.wifeId
+    });
+
+    const isCol = collapsedNodes.has(su.unionId);
+    if (su.children.length > 0) {
+      const descCount = su.children.reduce((acc, c) => acc + 1 + c.spouseUnits.length + countDescendants(c), 0);
+      layoutButtons.push({
+        key: su.unionId,
+        x: centerX,
+        y: y + CARD_H + 14,
+        collapsed: isCol,
+        count: descCount
+      });
+    }
+
+    if (!isCol && su.children.length > 0) {
+      let kidsTotalW = su.children.reduce((acc, c, i) => acc + c._width + (i > 0 ? V_SIB_GAP : 0), 0);
+      let kx = xLeft + (w - kidsTotalW) / 2;
+      const childY = y + CARD_H + V_GEN_GAP;
+
+      su.children.forEach(c => {
+        const cx = placeV(c, kx, childY);
+        layoutEdges.push({
+          id: `ch-${unit.personId}-${c.personId}`,
+          x1: centerX, y1: y + CARD_H / 2,
+          x2: cx, y2: childY,
+          type: 'child', fromId: unit.personId, toId: c.personId, motherId: su.wifeId
+        });
+        kx += c._width + V_SIB_GAP;
+      });
+    }
+    return hX + CARD_W / 2;
+  } else {
+    const px = centerX - CARD_W / 2;
+    addNode(unit.personId, px, y);
+    return centerX;
+  }
+}
+
+function layoutVertical(rootUnit) {
+  measureV(rootUnit);
+  placeV(rootUnit, 40, 40);
+}
+
+function addNode(id, x, y) {
+  const n = { id, x, y, w: CARD_W, h: CARD_H };
+  layoutNodes.push(n);
+  nodePosMap[id] = n;
+}
+
+function render() {
+  computeLayout();
+
+  let svgHtml = '';
+  const hasSelection = selectedId !== null;
+
+  layoutEdges.forEach(e => {
+    const isHL = highlightedEdges.has(e.id);
+    const dimClass = hasSelection && !isHL ? ' dimmed' : '';
+    const hlClass = isHL ? ' highlight' : '';
+    let d = '';
+    if (e.type === 'spouse') {
+      if (orientation === 'horizontal' && e.x1 !== e.x2) {
+        const mx = (e.x1 + e.x2) / 2;
+        d = `M ${e.x1} ${e.y1} C ${mx} ${e.y1}, ${mx} ${e.y2}, ${e.x2} ${e.y2}`;
+      } else if (orientation === 'vertical' && e.y1 !== e.y2) {
+        const my = (e.y1 + e.y2) / 2;
+        d = `M ${e.x1} ${e.y1} C ${e.x1} ${my}, ${e.x2} ${my}, ${e.x2} ${e.y2}`;
+      } else {
+        d = `M ${e.x1} ${e.y1} L ${e.x2} ${e.y2}`;
+      }
+      svgHtml += `<path class="edge-spouse${hlClass}${dimClass}" d="${d}" />`;
+    } else {
+      if (orientation === 'horizontal') {
+        const mx = (e.x1 + e.x2) / 2;
+        d = `M ${e.x1} ${e.y1} C ${mx} ${e.y1}, ${mx} ${e.y2}, ${e.x2} ${e.y2}`;
+      } else {
+        const my = (e.y1 + e.y2) / 2;
+        d = `M ${e.x1} ${e.y1} C ${e.x1} ${my}, ${e.x2} ${my}, ${e.x2} ${e.y2}`;
+      }
+      svgHtml += `<path class="edge-path${hlClass}${dimClass}" d="${d}" />`;
+    }
+  });
+  edgesSvg.innerHTML = svgHtml;
+
+  let nodesHtml = '';
+  layoutNodes.forEach(n => {
+    const p = people[n.id];
+    const gClass = p.gender === 'F' ? 'female' : 'male';
+    const isSel = n.id === selectedId;
+    const isHL = highlightedIds.has(n.id);
+    const dimClass = hasSelection && !isHL ? ' dimmed' : '';
+    const hlClass = isSel ? ' selected' : (isHL ? ' ancestor-highlight' : '');
+
+    nodesHtml += `
+      <div class="person-card ${gClass}${hlClass}${dimClass}"
+           data-id="${p.id}"
+           style="left:${n.x}px; top:${n.y}px; width:${n.w}px; height:${n.h}px;">
+        <div class="card-name" title="${p.fullName}">${p.shortName}</div>
+        <div class="card-sub">${p.fullName}</div>
+      </div>
+    `;
+  });
+
+  layoutLabels.forEach(lb => {
+    nodesHtml += `<div class="union-label" style="left:${lb.x}px; top:${lb.y}px;">${lb.text}</div>`;
+  });
+
+  layoutButtons.forEach(b => {
+    const cls = b.collapsed ? 'collapse-btn collapsed' : 'collapse-btn';
+    const txt = b.collapsed ? `+${b.count}` : '−';
+    nodesHtml += `
+      <button class="${cls}" data-collapse="${b.key}"
+              style="left:${b.x - 11}px; top:${b.y - 11}px;"
+              title="${b.collapsed ? 'Expand branch' : 'Collapse branch'}">${txt}</button>
+    `;
+  });
+
+  nodesDiv.innerHTML = nodesHtml;
+}
+
+function computeBackwardLineage(pid) {
+  const person = people[pid];
+  const chain = [];
+  const hlNodes = new Set([pid]);
+  const hlEdges = new Set();
+
+  let curId = pid;
+  if (person.isSpouse && person.spouseIds.length > 0) {
+    const husbandId = person.spouseIds[0];
+    hlNodes.add(husbandId);
+    hlEdges.add(`sp-${husbandId}-${pid}`);
+    chain.push({
+      gen: person.gen,
+      label: `Selected · Married into ${genLabel(person.gen)}`,
+      members: [
+        { id: pid, role: 'Selected (Wife)' },
+        { id: husbandId, role: 'Husband' }
+      ],
+      isCurrent: true
+    });
+    curId = husbandId;
+  } else {
+    const spList = person.spouseIds.map(sid => ({ id: sid, role: person.gender === 'M' ? 'Wife' : 'Husband' }));
+    spList.forEach(s => {
+      hlNodes.add(s.id);
+      hlEdges.add(`sp-${pid}-${s.id}`);
+    });
+    chain.push({
+      gen: person.gen,
+      label: `Selected · ${genLabel(person.gen)}`,
+      members: [{ id: pid, role: 'Selected' }, ...spList],
+      isCurrent: true
+    });
+  }
+
+  while (curId) {
+    const cur = people[curId];
+    const fId = cur.fatherId;
+    const mId = cur.motherId;
+    if (!fId) break;
+
+    hlNodes.add(fId);
+    if (mId) hlNodes.add(mId);
+
+    hlEdges.add(`ch-${fId}-${curId}`);
+    if (mId) {
+      hlEdges.add(`ch-${mId}-${curId}`);
+      hlEdges.add(`sp-${fId}-${mId}`);
+    }
+
+    const stepMembers = [{ id: fId, role: 'Father' }];
+    if (mId) stepMembers.push({ id: mId, role: 'Mother' });
+
+    const dist = person.gen - people[fId].gen;
+    const relMap = {
+      1: 'Parents',
+      2: 'Grandparents',
+      3: 'Great-Grandparents',
+      4: 'Great-Great-Grandparents'
+    };
+    const relTitle = relMap[dist] || genLabel(people[fId].gen);
+
+    chain.push({
+      gen: people[fId].gen,
+      label: relTitle,
+      members: stepMembers,
+      isCurrent: false
+    });
+
+    curId = fId;
+  }
+
+  return { chain, hlNodes, hlEdges };
+}
+
+function selectPerson(pid, shouldPan = false) {
+  selectedId = pid;
+  const { chain, hlNodes, hlEdges } = computeBackwardLineage(pid);
+  highlightedIds = hlNodes;
+  highlightedEdges = hlEdges;
+
+  document.getElementById('hintPill').style.opacity = '0';
+  render();
+  openDrawer(pid, chain);
+
+  if (shouldPan && nodePosMap[pid]) {
+    panToNode(pid);
+  }
+}
+
+function clearSelection() {
+  selectedId = null;
+  highlightedIds.clear();
+  highlightedEdges.clear();
+  drawer.classList.remove('open');
+  render();
+}
+
+function openDrawer(pid, chain) {
+  const p = people[pid];
+  const dobInfo = formatDOB(p.dob);
+
+  document.getElementById('dName').textContent = p.fullName;
+  document.getElementById('dBadges').innerHTML = `
+    <span class="badge ${p.gender === 'F' ? 'female' : 'male'}">${p.gender === 'F' ? 'Female' : 'Male'}</span>
+    <span class="badge branch">${p.branch} Branch</span>
+  `;
+
+  let kids = [];
+  if (unionsByHusband[pid]) {
+    unionsByHusband[pid].forEach(u => kids.push(...u.childrenIds));
+  } else if (unionByWife[pid]) {
+    kids.push(...unionByWife[pid].childrenIds);
+  }
+
+  const spousesHtml = p.spouseIds.length
+    ? p.spouseIds.map(sid => {
+        const sp = people[sid];
+        const sdob = formatDOB(sp.dob);
+        return `<span class="person-chip ${sp.gender === 'F' ? 'female' : 'male'}" data-jump="${sid}">${sp.shortName}${sdob.hasDob ? ' · ' + sdob.text : ''}</span>`;
+      }).join('')
+    : '<span style="color:var(--text-muted); font-size:12.5px;">None recorded</span>';
+
+  const kidsHtml = kids.length
+    ? kids.map(cid => {
+        const c = people[cid];
+        return `<span class="person-chip ${c.gender === 'F' ? 'female' : 'male'}" data-jump="${cid}">${c.shortName}</span>`;
+      }).join('')
+    : '';
+
+  const lineageHtml = chain.map(step => `
+    <div class="lineage-step ${step.isCurrent ? 'current' : ''}">
+      <div class="step-gen">${step.label}</div>
+      ${step.members.map(m => {
+        const mp = people[m.id];
+        const mdob = formatDOB(mp.dob);
+        return `
+          <div class="lineage-person" data-jump="${mp.id}">
+            <div>
+              <div class="lp-name">${mp.fullName}</div>
+              <div class="lp-role">${m.role}</div>
+            </div>
+            <div class="lp-dob ${mdob.hasDob ? 'has-dob' : ''}">${mdob.hasDob ? '🎂 ' + mdob.text : 'DOB N/A'}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `).join('');
+
+  document.getElementById('drawerBody').innerHTML = `
+    <div class="info-box">
+      <div class="info-row">
+        <span class="info-label">Date of Birth</span>
+        <span class="info-val ${dobInfo.hasDob ? 'dob-highlight' : ''}">${dobInfo.hasDob ? '🎂 ' + dobInfo.text : 'Not recorded'}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Generation</span>
+        <span class="info-val">${genLabel(p.gen)}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">Children</span>
+        <span class="info-val">${kids.length}</span>
+      </div>
+    </div>
+
+    <div class="section-heading">Backward Lineage &amp; DOBs</div>
+    <div class="lineage-list">${lineageHtml}</div>
+
+    <div class="section-heading">Spouse(s)</div>
+    <div class="chip-list">${spousesHtml}</div>
+
+    ${kids.length ? `
+      <div class="section-heading">Children (${kids.length})</div>
+      <div class="chip-list">${kidsHtml}</div>
+    ` : ''}
+  `;
+
+  drawer.classList.add('open');
+}
+
+function applyTransform() {
+  stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+}
+
+function fitToScreen() {
+  if (!layoutNodes.length) return;
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  layoutNodes.forEach(n => {
+    minX = Math.min(minX, n.x);
+    minY = Math.min(minY, n.y);
+    maxX = Math.max(maxX, n.x + n.w);
+    maxY = Math.max(maxY, n.y + n.h);
+  });
+  const vw = viewport.clientWidth;
+  const vh = viewport.clientHeight;
+  const pad = 50;
+  const contentW = maxX - minX + pad * 2;
+  const contentH = maxY - minY + pad * 2;
+
+  scale = Math.min(1.0, Math.max(0.28, Math.min(vw / contentW, vh / contentH)));
+  panX = (vw - contentW * scale) / 2 - (minX - pad) * scale;
+  panY = Math.max(20, (vh - contentH * scale) / 2 - (minY - pad) * scale);
+  applyTransform();
+}
+
+function panToNode(pid) {
+  const n = nodePosMap[pid];
+  if (!n) return;
+  const vw = viewport.clientWidth - (window.innerWidth > 720 ? 390 : 0);
+  const vh = viewport.clientHeight;
+  scale = Math.max(scale, 0.9);
+  panX = vw / 2 - (n.x + n.w / 2) * scale;
+  panY = vh / 2 - (n.y + n.h / 2) * scale;
+  applyTransform();
+}
+
+viewport.addEventListener('mousedown', e => {
+  if (e.target.closest('.person-card') || e.target.closest('.collapse-btn')) return;
+  isDragging = true;
+  viewport.classList.add('dragging');
+  startX = e.clientX - panX;
+  startY = e.clientY - panY;
+});
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  panX = e.clientX - startX;
+  panY = e.clientY - startY;
+  applyTransform();
+});
+window.addEventListener('mouseup', () => {
+  isDragging = false;
+  viewport.classList.remove('dragging');
+});
+
+viewport.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = viewport.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const factor = e.deltaY < 0 ? 1.12 : 0.89;
+  const nextScale = Math.min(2.2, Math.max(0.22, scale * factor));
+  panX = mx - (mx - panX) * (nextScale / scale);
+  panY = my - (my - panY) * (nextScale / scale);
+  scale = nextScale;
+  applyTransform();
+}, { passive: false });
+
+let lastTouchDist = 0;
+viewport.addEventListener('touchstart', e => {
+  if (e.touches.length === 1) {
+    isDragging = true;
+    startX = e.touches[0].clientX - panX;
+    startY = e.touches[0].clientY - panY;
+  } else if (e.touches.length === 2) {
+    isDragging = false;
+    lastTouchDist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+  }
+}, { passive: true });
+
+viewport.addEventListener('touchmove', e => {
+  if (e.touches.length === 1 && isDragging) {
+    panX = e.touches[0].clientX - startX;
+    panY = e.touches[0].clientY - startY;
+    applyTransform();
+  } else if (e.touches.length === 2) {
+    const dist = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    if (lastTouchDist > 0) {
+      const factor = dist / lastTouchDist;
+      scale = Math.min(2.2, Math.max(0.22, scale * factor));
+      applyTransform();
+    }
+    lastTouchDist = dist;
+  }
+}, { passive: true });
+
+viewport.addEventListener('touchend', () => { isDragging = false; lastTouchDist = 0; });
+
+nodesDiv.addEventListener('click', e => {
+  const colBtn = e.target.closest('.collapse-btn');
+  if (colBtn) {
+    e.stopPropagation();
+    const key = colBtn.dataset.collapse;
+    if (collapsedNodes.has(key)) collapsedNodes.delete(key);
+    else collapsedNodes.add(key);
+    render();
+    return;
+  }
+  const card = e.target.closest('.person-card');
+  if (card) {
+    e.stopPropagation();
+    selectPerson(card.dataset.id, false);
+  }
+});
+
+document.getElementById('drawerBody').addEventListener('click', e => {
+  const jump = e.target.closest('[data-jump]');
+  if (jump) {
+    const targetId = jump.dataset.jump;
+    if (!nodePosMap[targetId]) {
+      collapsedNodes.clear();
+      activeBranch = 'ALL';
+      renderBranchPills();
+      render();
+    }
+    selectPerson(targetId, true);
+  }
+});
+
+document.getElementById('drawerClose').addEventListener('click', clearSelection);
+
+document.getElementById('zoomIn').addEventListener('click', () => {
+  scale = Math.min(2.2, scale * 1.18); applyTransform();
+});
+document.getElementById('zoomOut').addEventListener('click', () => {
+  scale = Math.max(0.22, scale * 0.84); applyTransform();
+});
+document.getElementById('zoomFit').addEventListener('click', fitToScreen);
+document.getElementById('btnReset').addEventListener('click', fitToScreen);
+
+document.getElementById('btnHorizontal').addEventListener('click', () => {
+  orientation = 'horizontal';
+  document.getElementById('btnHorizontal').classList.add('active');
+  document.getElementById('btnVertical').classList.remove('active');
+  render(); fitToScreen();
+});
+document.getElementById('btnVertical').addEventListener('click', () => {
+  orientation = 'vertical';
+  document.getElementById('btnVertical').classList.add('active');
+  document.getElementById('btnHorizontal').classList.remove('active');
+  render(); fitToScreen();
+});
+
+document.getElementById('btnExpandAll').addEventListener('click', () => {
+  collapsedNodes.clear();
+  render(); fitToScreen();
+});
+document.getElementById('btnCollapseMain').addEventListener('click', () => {
+  collapsedNodes.clear();
+  unions.forEach(u => {
+    if (people[u.husbandId].gen >= 1 && u.childrenIds.length > 0) {
+      collapsedNodes.add(u.id);
+    }
+  });
+  render(); fitToScreen();
+});
+
+const branches = ['ALL', 'Usman Gani', 'Iqbal Hussain', 'Altaf Hussain', 'Mustaque Hussain', 'Liyaquat Hussain', 'Zakir Hussain'];
+function renderBranchPills() {
+  const container = document.getElementById('branchPills');
+  container.innerHTML = branches.map(b => `
+    <button class="pill ${activeBranch === b ? 'active' : ''}" data-branch="${b}">
+      ${b === 'ALL' ? 'All Branches (90)' : b}
+    </button>
+  `).join('');
+}
+document.getElementById('branchPills').addEventListener('click', e => {
+  const pill = e.target.closest('.pill');
+  if (!pill) return;
+  activeBranch = pill.dataset.branch;
+  collapsedNodes.clear();
+  renderBranchPills();
+  render();
+  fitToScreen();
+});
+
+const searchInput = document.getElementById('searchInput');
+const searchResults = document.getElementById('searchResults');
+const searchClear = document.getElementById('searchClear');
+
+searchInput.addEventListener('input', () => {
+  const q = searchInput.value.trim().toLowerCase();
+  searchClear.style.display = q ? 'block' : 'none';
+  if (!q) { searchResults.style.display = 'none'; return; }
+
+  const matches = Object.values(people).filter(p =>
+    p.fullName.toLowerCase().includes(q) || p.shortName.toLowerCase().includes(q)
+  ).slice(0, 12);
+
+  if (!matches.length) {
+    searchResults.innerHTML = '<div class="search-item"><span class="s-meta">No matching member found</span></div>';
+  } else {
+    searchResults.innerHTML = matches.map(p => `
+      <div class="search-item" data-sid="${p.id}">
+        <div>
+          <div class="s-name">${p.fullName}</div>
+          <div class="s-meta">${p.branch} Branch</div>
+        </div>
+        <span class="badge ${p.gender === 'F' ? 'female' : 'male'}">${p.gender}</span>
+      </div>
+    `).join('');
+  }
+  searchResults.style.display = 'block';
+});
+
+searchResults.addEventListener('click', e => {
+  const item = e.target.closest('.search-item[data-sid]');
+  if (!item) return;
+  const pid = item.dataset.sid;
+  searchResults.style.display = 'none';
+  searchInput.value = people[pid].shortName;
+  collapsedNodes.clear();
+  if (activeBranch !== 'ALL' && people[pid].branch !== activeBranch && people[pid].branch !== 'Founders') {
+    activeBranch = 'ALL';
+    renderBranchPills();
+  }
+  render();
+  selectPerson(pid, true);
+});
+
+searchClear.addEventListener('click', () => {
+  searchInput.value = '';
+  searchClear.style.display = 'none';
+  searchResults.style.display = 'none';
+});
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.search-wrap')) searchResults.style.display = 'none';
+});
+
+renderBranchPills();
+render();
+fitToScreen();
+window.addEventListener('resize', () => applyTransform());
+</script>
+</body>
+</html>
